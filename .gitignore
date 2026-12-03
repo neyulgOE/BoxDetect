@@ -1,0 +1,26 @@
+# Build artifacts
+core_cpp/build/
+build/
+*.o
+*.a
+*.so
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Datasets & Weights
+data/
+datasets/
+weights/
+*.onnx
+*.pt
+*.pth
+
+# IDE
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,16 @@
+camera:
+  model: "Intel RealSense D435if"
+  width: 640
+  height: 480
+  fx: 615.0
+  fy: 615.0
+  cx: 320.0
+  cy: 240.0
+  depth_scale: 0.001 # 1 unit = 1 mm -> 0.001 m
+  baseline_m: 0.050
+
+floor_plane:
+  # ax + by + cz + d = 0 trong hệ tọa độ Camera
+  normal: [0.0, 0.0, -1.0]
+  d: 1.20
+  calibrated: false
