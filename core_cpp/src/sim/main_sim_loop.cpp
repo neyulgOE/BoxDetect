@@ -78,16 +78,25 @@ int main(int argc, char** argv) {
 
             if (out.plan.empty()) break;
 
-            int picked_id = -1;
-            bool had_collision = false;
-            if (sim_env.executeSuctionPick(out.plan.front(), "d435if_cam", picked_id, had_collision)) {
-                picked_boxes++;
-            } else if (had_collision) {
-                collisions++;
-                break;
-            } else {
-                break;
+            // Duyệt lần lượt các ứng viên theo thứ tự ưu tiên (tránh dừng cả màn nếu #1 hụt điểm gắp)
+            bool picked_this_step = false;
+            bool aborted_on_collision = false;
+            for (const auto& cand : out.plan) {
+                if (!cand.is_collision_free && picked_this_step) continue;
+                int picked_id = -1;
+                bool had_collision = false;
+                if (sim_env.executeSuctionPick(cand, "d435if_cam", picked_id, had_collision)) {
+                    picked_boxes++;
+                    picked_this_step = true;
+                    break;
+                }
+                if (had_collision) {
+                    collisions++;
+                    aborted_on_collision = true;
+                    break;
+                }
             }
+            if (!picked_this_step || aborted_on_collision) break;
         }
 
         const bool cleared = (sim_env.countRemainingBoxesOnPallet() == 0 && collisions == 0);

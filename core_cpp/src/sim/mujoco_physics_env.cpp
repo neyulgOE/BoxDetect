@@ -123,16 +123,38 @@ bool MuJoCoPhysicsEnv::executeSuctionPick(const SuctionTarget& target,
         const Eigen::Vector3f b_pos(static_cast<float>(impl_->d->xpos[3 * bid + 0]),
                                     static_cast<float>(impl_->d->xpos[3 * bid + 1]),
                                     static_cast<float>(impl_->d->xpos[3 * bid + 2]));
+        // Bỏ qua các hộp đã bị nhấc ra băng tải xả hàng
+        if (std::abs(b_pos.x()) > 1.5f || std::abs(b_pos.y()) > 1.5f) continue;
+
         const Eigen::Quaternionf b_quat(static_cast<float>(impl_->d->xquat[4 * bid + 0]),
                                         static_cast<float>(impl_->d->xquat[4 * bid + 1]),
                                         static_cast<float>(impl_->d->xquat[4 * bid + 2]),
                                         static_cast<float>(impl_->d->xquat[4 * bid + 3]));
-        const Eigen::Vector3f loc = b_quat.toRotationMatrix().transpose() * (grasp_world - b_pos);
-        const bool on_top_face = (std::abs(loc.x()) <= 0.5f * b.length_m + 0.02f) &&
-                                 (std::abs(loc.y()) <= 0.5f * b.width_m + 0.02f) &&
-                                 (std::abs(loc.z() - 0.5f * b.height_m) <= 0.045f);
-        if (on_top_face) {
-            const float dist = loc.head<2>().norm();
+        const Eigen::Matrix3f R_box = b_quat.toRotationMatrix();
+        const Eigen::Vector3f loc = R_box.transpose() * (grasp_world - b_pos);
+        const Eigen::Vector3f half_ext(0.5f * b.length_m, 0.5f * b.width_m, 0.5f * b.height_m);
+
+        // Tìm trục cục bộ hướng lên trên (+Z world) nhất để hỗ trợ hộp bị lật nghiêng / nằm ngang
+        int up_axis = 2;
+        float max_abs_z = std::abs(R_box(2, 2));
+        for (int k = 0; k < 2; ++k) {
+            const float az = std::abs(R_box(2, k));
+            if (az > max_abs_z) {
+                max_abs_z = az;
+                up_axis = k;
+            }
+        }
+        const float up_sign = (R_box(2, up_axis) >= 0.0f) ? 1.0f : -1.0f;
+        const int a1 = (up_axis + 1) % 3;
+        const int a2 = (up_axis + 2) % 3;
+
+        const bool on_upward_face =
+            (std::abs(loc[a1]) <= half_ext[a1] + 0.025f) &&
+            (std::abs(loc[a2]) <= half_ext[a2] + 0.025f) &&
+            (std::abs(loc[up_axis] - up_sign * half_ext[up_axis]) <= 0.045f);
+
+        if (on_upward_face) {
+            const float dist = std::hypot(loc[a1], loc[a2]);
             if (dist < best_dist) {
                 best_dist = dist;
                 picked_box_id = b.id;
@@ -147,7 +169,7 @@ bool MuJoCoPhysicsEnv::executeSuctionPick(const SuctionTarget& target,
         const int mid = impl_->m->body_mocapid[mocap_body];
         impl_->d->mocap_pos[3 * mid + 0] = grasp_world.x();
         impl_->d->mocap_pos[3 * mid + 1] = grasp_world.y();
-        impl_->d->mocap_pos[3 * mid + 2] = grasp_world.z() + 0.018;
+        impl_->d->mocap_pos[3 * mid + 2] = grasp_world.z() + 0.020;
         mj_forward(impl_->m, impl_->d);
 
         for (int c = 0; c < impl_->d->ncon; ++c) {

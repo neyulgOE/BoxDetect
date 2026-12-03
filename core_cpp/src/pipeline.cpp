@@ -2,6 +2,7 @@
 #include "depallet/geo_feature_extractor.hpp"
 #include <yaml-cpp/yaml.h>
 #include <chrono>
+#include <filesystem>
 
 namespace depallet {
 
@@ -24,6 +25,13 @@ DepalletPipeline::DepalletPipeline(const std::string& config_yaml_path) {
     SegmenterConfig seg_cfg;
     if (const auto seg = root["segmenter"]) {
         seg_cfg.model_path = seg["model_path"].as<std::string>(seg_cfg.model_path);
+        if (!seg_cfg.model_path.empty() && !std::filesystem::exists(seg_cfg.model_path)) {
+            const auto repo_root = std::filesystem::path(config_yaml_path).parent_path().parent_path();
+            const auto alt_model = repo_root / seg_cfg.model_path;
+            if (std::filesystem::exists(alt_model)) {
+                seg_cfg.model_path = alt_model.string();
+            }
+        }
         seg_cfg.input_width = seg["input_width"].as<int>(seg_cfg.input_width);
         seg_cfg.input_height = seg["input_height"].as<int>(seg_cfg.input_height);
         seg_cfg.input_channels = seg["input_channels"].as<int>(seg_cfg.input_channels);

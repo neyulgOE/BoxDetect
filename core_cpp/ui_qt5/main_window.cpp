@@ -231,7 +231,7 @@ void PointCloudGLWidget::paintGL() {
     // 3. Hệ trục 6DoF & Hình trụ an toàn giác hút
     for (const auto& t : plan_) {
         const Eigen::Vector3f gp(t.grasp_point.x(), -t.grasp_point.y(), -t.grasp_point.z());
-        const Eigen::Vector3f ax(-t.approach_normal.x(), t.approach_normal.y(), t.approach_normal.z());
+        const Eigen::Vector3f ax(t.approach_normal.x(), -t.approach_normal.y(), -t.approach_normal.z());
         drawSuctionCylinder(gp, ax, 0.035f, 0.12f, t.is_collision_free);
 
         const Eigen::Matrix3f R = t.tool_orientation.toRotationMatrix();

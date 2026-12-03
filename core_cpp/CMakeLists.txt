@@ -132,7 +132,10 @@ if(ENABLE_GUI)
         target_link_libraries(depallet_gui PRIVATE depallet_mujoco)
         target_compile_definitions(depallet_gui PRIVATE WITH_MUJOCO)
     endif()
-    set_target_properties(depallet_gui PROPERTIES BUILD_RPATH "${PROJECT_RPATHS}")
+    set_target_properties(depallet_gui PROPERTIES
+        OUTPUT_NAME "BoxDetect"
+        BUILD_RPATH "${PROJECT_RPATHS}"
+    )
 endif()
 
 # Unit Tests (tự động dùng mini_gtest.hpp nếu hệ thống chưa cài libgtest-dev)

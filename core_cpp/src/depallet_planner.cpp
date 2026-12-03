@@ -15,14 +15,15 @@ bool DepalletPlanner::checkSuctionCollision(
     const cv::Mat& depth_m,
     const CameraIntrinsics& intr) const {
     const float safe_radius = config_.suction_cup_radius_m + config_.safety_margin_m;
-    const Eigen::Vector3f axis = (-normal).normalized(); // Hướng ra phía camera
+    // Trong hệ tọa độ Camera (+Z hướng ra xa camera), trục đầu hút hướng về phía camera luôn có z < 0.
+    const Eigen::Vector3f axis = (normal.z() < 0.0f ? normal : -normal).normalized();
 
-    // 1. Kiểm tra va chạm với các OBB hộp cao hơn xung quanh
+    // 1. Kiểm tra va chạm với các OBB hộp cao hơn xung quanh (gần camera hơn -> axial > 0)
     for (const auto& other : all_boxes) {
         if (other.id == ignore_box_id) continue;
         const Eigen::Vector3f diff = other.top_center - grasp_pt;
         const float axial = diff.dot(axis);
-        if (axial < 0.01f || axial > config_.wrist_cylinder_height_m) continue;
+        if (axial < 0.015f || axial > config_.wrist_cylinder_height_m) continue;
 
         const float radial = (diff - axial * axis).norm();
         const float other_half_diag =
@@ -43,6 +44,12 @@ bool DepalletPlanner::checkSuctionCollision(
         const int v0 = std::max(0, vc - rad_px);
         const int v1 = std::min(depth_m.rows - 1, vc + rad_px);
 
+        // Chống nhiễu Z^2 của D435if (~10-12 mm ở cự ly 1.2 m): bỏ qua điểm trong 15 mm sát mặt nắp
+        // và yêu cầu ít nhất 6 điểm vượt ngưỡng mới kết luận có vật cản thực sự.
+        constexpr float kNoiseMarginM = 0.015f;
+        constexpr int kMinObstaclePts = 6;
+        int obstacle_pts = 0;
+
         for (int v = v0; v <= v1; v += 2) {
             const float* z_row = depth_m.ptr<float>(v);
             for (int u = u0; u <= u1; u += 2) {
@@ -54,11 +61,12 @@ bool DepalletPlanner::checkSuctionCollision(
                     z);
                 const Eigen::Vector3f diff = pt - grasp_pt;
                 const float axial = diff.dot(axis);
-                // Bỏ qua điểm nằm ngay trên mặt hộp đang xét (axial <= 4 mm)
-                if (axial <= 0.004f || axial > config_.wrist_cylinder_height_m) continue;
+                if (axial <= kNoiseMarginM || axial > config_.wrist_cylinder_height_m) continue;
                 const float radial = (diff - axial * axis).norm();
                 if (radial <= safe_radius) {
-                    return true;
+                    if (++obstacle_pts >= kMinObstaclePts) {
+                        return true;
+                    }
                 }
             }
         }
@@ -127,7 +135,9 @@ std::vector<SuctionTarget> DepalletPlanner::plan(
         SuctionTarget t;
         t.box_id = b.id;
         t.grasp_point = b.top_center;
-        t.approach_normal = b.top_plane.normal;
+        t.approach_normal = (b.top_plane.normal.z() < 0.0f)
+            ? b.top_plane.normal.normalized()
+            : (-b.top_plane.normal).normalized();
         t.tool_orientation = b.orientation;
         t.is_collision_free = !checkSuctionCollision(
             t.grasp_point, t.approach_normal, b.id, boxes, depth_m, intr);
