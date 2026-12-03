@@ -2,12 +2,15 @@ camera:
   model: "Intel RealSense D435if"
   width: 640
   height: 480
-  fx: 615.0
-  fy: 615.0
-  cx: 320.0
-  cy: 240.0
+  # Aligned Color-Depth intrinsics (from real D435if dump_meta.txt)
+  fx: 608.215
+  fy: 608.128
+  cx: 341.473
+  cy: 228.438
   depth_scale: 0.001 # 1 unit = 1 mm -> 0.001 m
-  baseline_m: 0.050
+  # Stereo IR baseline & focal length (from D435if_factory.json rectified.2)
+  ir_fx: 389.242
+  baseline_m: 0.0500813
 
 floor_plane:
   # ax + by + cz + d = 0 trong hệ tọa độ Camera

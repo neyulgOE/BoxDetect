@@ -17,7 +17,10 @@ bool DiskDatasetSource::open() {
     current_idx_ = 0;
 
     const fs::path rgb_dir = fs::path(dataset_dir_) / "rgb";
-    const fs::path depth_dir = fs::path(dataset_dir_) / "depth";
+    fs::path depth_dir = fs::path(dataset_dir_) / "depth_mm";
+    if (!fs::exists(depth_dir)) {
+        depth_dir = fs::path(dataset_dir_) / "depth";
+    }
     if (!fs::exists(rgb_dir) || !fs::exists(depth_dir)) {
         return false;
     }

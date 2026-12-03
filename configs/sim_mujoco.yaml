@@ -1,0 +1,19 @@
+mujoco_on_the_fly:
+  seed: 42
+  image_width: 640
+  image_height: 480
+  settle_time_sec: 0.50
+  box_bevel_radius_m: 0.0025
+  lid_bulge_max_m: 0.0020
+
+d435if_noise:
+  ir_fx: 389.242
+  baseline_m: 0.0500813
+  sigma_disparity_px: 0.08
+  enable_occlusion_shadow: true
+  enable_specular_holes: true
+  enable_flying_pixels: true
+
+closed_loop_benchmark:
+  num_episodes: 100
+  output_csv: "evaluation/benchmark_results.csv"

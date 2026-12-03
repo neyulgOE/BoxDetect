@@ -8,6 +8,12 @@
 
 namespace depallet {
 
+enum class MaskSource {
+    AI_FUSED = 0,          // AI + Hình học 3D đồng thuận
+    AI_COPLANAR_SPLIT = 1, // Mảng đồng phẳng được AI chẻ bằng boundary + center offset
+    GEOMETRY_FALLBACK = 2  // AI bỏ sót / tắt AI -> Nhánh Hình học 3D tự động vớt lại
+};
+
 struct CameraIntrinsics {
     float fx = 615.0f;
     float fy = 615.0f;
@@ -30,6 +36,7 @@ struct InstanceMask {
     int id = -1;
     int class_id = 0;
     float confidence = 0.0f;
+    MaskSource source = MaskSource::AI_FUSED;
     cv::Rect bbox;
     cv::Mat mask; // CV_8UC1 (0 hoặc 255), cùng kích thước ảnh gốc
 };
@@ -43,6 +50,7 @@ struct PlaneModel {
 struct Box3D {
     int id = -1;
     float confidence = 0.0f;
+    MaskSource source = MaskSource::AI_FUSED;
 
     // Kích thước vật lý (mét): length >= width
     float length_m = 0.0f;
@@ -75,6 +83,8 @@ struct SuctionTarget {
 struct PipelineMetrics {
     double normal_ms = 0.0;
     double onnx_ms = 0.0;
+    double geo_seg_ms = 0.0;
+    double fusion_ms = 0.0;
     double obb_ransac_ms = 0.0;
     double planner_ms = 0.0;
     double total_ms = 0.0;

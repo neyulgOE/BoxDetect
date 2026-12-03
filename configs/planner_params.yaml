@@ -1,17 +1,34 @@
 segmenter:
-  model_path: "weights/yolo11s_seg_rgbn.onnx"
+  model_path: "weights/geo3d_center_boundary.onnx"
   input_width: 640
-  input_height: 640
-  input_channels: 6
-  conf_threshold: 0.45
-  iou_threshold: 0.50
+  input_height: 480
+  input_channels: 6 # 6 kênh Hình học 3D [X, Y, H_elev, nx, ny, dihedral_curvature]
+  top_threshold: 0.50
+  boundary_threshold: 0.45
+  min_instance_pixels: 300
   use_cuda: false
   intra_op_threads: 4
 
+geometric_segmenter:
+  min_elevated_height_m: 0.030
+  depth_jump_thresh_m: 0.022
+  normal_angle_thresh_deg: 28.0
+  max_tilt_from_cam_deg: 45.0
+  min_cluster_pixels: 350
+
+hybrid:
+  enable_ai: true
+  enable_geo_fallback: true
+  ai_top_threshold: 0.50
+  ai_boundary_threshold: 0.45
+  min_seed_pixels: 200
+  min_ai_overlap_ratio: 0.25
+  min_fallback_area_m2: 0.008
+
 obb_ransac:
-  mask_erode_px: 3
+  mask_erode_px: 2
   ransac_max_iters: 200
-  ransac_inlier_thresh_m: 0.004
+  ransac_inlier_thresh_m: 0.008
   min_valid_points: 150
   trim_outlier_ratio: 0.02
 

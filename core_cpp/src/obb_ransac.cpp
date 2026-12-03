@@ -182,9 +182,37 @@ std::optional<Box3D> ObbRansacEstimator::estimateBox(
 
     std::vector<cv::Point2f> pts_2d;
     pts_2d.reserve(plane_pts.size());
+    cv::Point2f mean_2d(0.0f, 0.0f);
     for (const auto& p : plane_pts) {
         const Eigen::Vector3f rel = p - origin;
-        pts_2d.emplace_back(rel.dot(u_axis), rel.dot(v_axis));
+        const cv::Point2f pt(rel.dot(u_axis), rel.dot(v_axis));
+        pts_2d.push_back(pt);
+        mean_2d += pt;
+    }
+    mean_2d *= (1.0f / static_cast<float>(pts_2d.size()));
+
+    // Lọc bỏ trim_outlier_ratio (mặc định 2%) điểm ngoại lai xa tâm nhất để chống móp góc hộp
+    if (config_.trim_outlier_ratio > 0.0f && pts_2d.size() > 50) {
+        std::vector<std::pair<float, size_t>> dist_idx;
+        dist_idx.reserve(pts_2d.size());
+        for (size_t i = 0; i < pts_2d.size(); ++i) {
+            const float dx = pts_2d[i].x - mean_2d.x;
+            const float dy = pts_2d[i].y - mean_2d.y;
+            dist_idx.emplace_back(dx * dx + dy * dy, i);
+        }
+        const size_t keep_count = std::max<size_t>(
+            20, static_cast<size_t>(std::floor(
+                    static_cast<float>(pts_2d.size()) * (1.0f - config_.trim_outlier_ratio))));
+        std::nth_element(dist_idx.begin(),
+                         dist_idx.begin() + static_cast<ptrdiff_t>(keep_count - 1),
+                         dist_idx.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        std::vector<cv::Point2f> trimmed;
+        trimmed.reserve(keep_count);
+        for (size_t i = 0; i < keep_count; ++i) {
+            trimmed.push_back(pts_2d[dist_idx[i].second]);
+        }
+        pts_2d = std::move(trimmed);
     }
 
     std::vector<cv::Point2f> hull;

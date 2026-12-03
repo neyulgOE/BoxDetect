@@ -4,6 +4,7 @@ build/
 *.o
 *.a
 *.so
+*.so.*
 
 # Python
 __pycache__/
@@ -12,9 +13,10 @@ __pycache__/
 venv/
 *.egg-info/
 
-# Datasets & Weights
+# Datasets & Weights (On-The-Fly training produces 0 MB dataset)
 data/
 datasets/
+dataset_*/
 weights/
 *.onnx
 *.pt

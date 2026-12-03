@@ -1,5 +1,10 @@
 #include "depallet/obb_ransac.hpp"
+#ifdef USE_MINI_GTEST
+#define MINI_GTEST_MAIN
+#include "mini_gtest.hpp"
+#else
 #include <gtest/gtest.h>
+#endif
 #include <opencv2/core.hpp>
 
 TEST(ObbRansacTest, EstimatesBoxDimensionsOnFlatSyntheticTop) {

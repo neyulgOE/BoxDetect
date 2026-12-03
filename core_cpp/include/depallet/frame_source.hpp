@@ -46,6 +46,21 @@ private:
     struct Impl; // Pimpl idiom để ẩn header librealsense2 khỏi phần còn lại
     std::unique_ptr<Impl> impl_;
 };
+
+class RealSenseBagSource : public IFrameSource {
+public:
+    explicit RealSenseBagSource(std::string bag_path,
+                                bool enable_spatial_filter = true,
+                                bool enable_temporal_filter = false);
+    ~RealSenseBagSource() override;
+    bool open() override;
+    std::optional<RGBDFrame> nextFrame() override;
+    void close() override;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
 #endif
 
 } // namespace depallet

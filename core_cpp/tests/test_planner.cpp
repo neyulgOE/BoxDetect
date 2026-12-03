@@ -1,5 +1,9 @@
 #include "depallet/depallet_planner.hpp"
+#ifdef USE_MINI_GTEST
+#include "mini_gtest.hpp"
+#else
 #include <gtest/gtest.h>
+#endif
 
 TEST(DepalletPlannerTest, PrioritizesTopBoxOverLowerBox) {
     depallet::PlannerConfig cfg;
